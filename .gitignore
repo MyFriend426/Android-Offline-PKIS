@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+
+# Local data and indexes
+data/
+documents/
+private_docs/
+*.db
+*.sqlite
+*.sqlite3
+indexes/
+cache/
+
+# Model weights and large binaries
+*.gguf
+*.onnx
+*.safetensors
+*.bin
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+.DS_Store
