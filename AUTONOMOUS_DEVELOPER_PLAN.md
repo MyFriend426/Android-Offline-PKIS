@@ -1,8 +1,8 @@
 # Autonomous AI Developer — Bootstrap Plan
 
-**Status:** Infrastructure planning branch; autonomous execution is NOT enabled yet.
+**Status:** Bootstrap configured on `ai-developer/bootstrap`; awaiting one-time API-key setup and a manual dry run.
 **Target:** Daily cloud-based development of Android Offline PKIS with weekly progress reports and monthly architecture reviews.
-**Owner involvement:** No daily approvals. The agent may work within the guardrails below and report weekly.
+**Owner involvement:** No daily approvals. Weekly short review and monthly architecture review only.
 
 ## 1. Existing project facts
 
@@ -13,73 +13,66 @@
 - Product goal: Android-first, offline-first personal document search and retrieval
 - Current project milestone: M0 foundation; application implementation has not started.
 
-## 2. Intended cloud architecture
+## 2. Selected bootstrap architecture
 
-1. **Scheduler:** GitHub Actions scheduled workflow.
-2. **Coding agent:** A repository-aware coding agent invoked by the workflow.
-3. **Model provider:** A supported model/API with an explicit, user-configured credential.
-4. **Workspace:** Ephemeral GitHub Actions runner; no dependence on the Android phone being online.
-5. **Task queue:** GitHub Issues and a persistent project task/checkpoint file.
-6. **Version control:** Dedicated agent branches and commits.
-7. **Quality gate:** Tests, lint/static checks where applicable, and a diff review before integration.
-8. **Reporting:** Weekly GitHub issue/report; monthly architecture review.
+1. **Scheduler/runner:** GitHub Actions on a hosted Ubuntu runner.
+2. **Coding agent:** Google Gemini CLI GitHub Action (`google-github-actions/run-gemini-cli`).
+3. **Model access:** Gemini API through a Google AI Studio API key stored as GitHub Actions secret `GEMINI_API_KEY`.
+4. **Workspace:** Ephemeral cloud runner; Android phone does not need to remain on.
+5. **Project instructions:** `GEMINI.md`.
+6. **Version control:** Workflow commits verified changes to `main` after validation. Git history provides recovery points.
+7. **Quality gate:** `git diff --check`; Python tests are run when tests exist. Python source changes without discoverable tests are rejected.
+8. **Reporting:** Dated run reports; weekly summary on Sundays; monthly architecture review on the first day of each month.
 
-## 3. Autonomy policy
+## 3. Why this route
+
+- ChatGPT Free does not include Codex Cloud. Codex CLI is available for local work, but the Codex GitHub Action requires an OpenAI API key, which is separately billed.
+- GitHub Copilot Free has limited coding/agent usage, but GitHub's plan comparison does not include Copilot in the cloud on Free.
+- GitHub Models was retired on July 30, 2026, so it must not be used.
+- Google AI Studio currently offers a limited free Gemini API tier, and Pakistan is listed as a supported region. Free-tier limits and model availability can change. Google states free-tier content may be used to improve its products; do not send private documents or sensitive data.
+
+## 4. Autonomy policy
 
 The agent should:
-- Read the roadmap, project status, recent commits, and open tasks before each run.
+- Read the roadmap, project status, recent commits, and repository files before each run.
 - Select one small, highest-priority, testable task from the approved PKIS roadmap.
 - Research only when needed and record sources/assumptions.
-- Make changes on an agent-owned branch, never directly on `main`.
+- Work independently without daily owner approval.
 - Run relevant tests and inspect its own diff.
-- Commit successful work and open/update a pull request.
-- Continue to the next task only within the configured run/time/token budget.
-- Record failures and stop safely when blocked; do not repeatedly make the same failed change.
-- Produce a weekly progress report and a monthly architecture review.
+- Update project status and create a dated report.
+- Commit successful changes only after workflow validation.
+- Stop safely when blocked, rate-limited, or tests fail; do not silently switch to paid usage.
+- Include a weekly summary on Sunday and a monthly architecture review on the first day of the month.
 
-## 4. Automatic integration policy
+## 5. Boundaries
 
-The long-term goal is no daily human approval. Safe, low-risk changes may be automatically merged only after required checks pass and the merge policy is explicitly configured.
+The agent must not:
+- Change repository visibility, GitHub permissions, branch protection, billing, or external account settings.
+- Add paid services, create paid resources, or trigger charges.
+- Commit credentials, personal documents, private datasets, model weights, or generated personal data.
+- Delete history, force-push, or rewrite existing commits.
+- Make broad architectural migrations without an incremental test path.
+- Claim a feature is complete unless it has been tested.
 
-The agent must not automatically:
-- Change security/permission boundaries or repository visibility.
-- Add paid services, increase spending, or create external accounts.
-- add credentials, personal documents, model weights, or private datasets to Git.
-- Delete project history or rewrite protected branches.
-- Make broad architectural migrations without a tested incremental path.
+The scheduled workflow is configured to skip without an API key. It runs once daily, has a 25-minute limit, and prevents overlapping runs. The current bootstrap workflow commits validated changes to `main` because the owner requested no daily approval. If repository protection prevents this, the run will fail safely and require a workflow adjustment.
 
-Until the automated test suite and merge safeguards exist, agent work must remain on its own branch/PR. This is a temporary bootstrap safeguard, not a requirement for daily manual review.
+## 6. One-time activation steps
 
-## 5. Required setup before the first autonomous run
+1. Create a Gemini API key in Google AI Studio.
+2. Add it to this repository as an Actions secret named exactly `GEMINI_API_KEY`.
+3. Merge the bootstrap branch into `main`.
+4. Run the workflow manually once and inspect the Actions log.
+5. If the dry run succeeds, leave the daily schedule enabled.
 
-- [ ] Choose the coding agent and confirm it can run inside GitHub Actions.
-- [ ] Confirm the model provider and its free-tier/API limits. ChatGPT Free access does not itself provide API credits.
-- [ ] Configure the required repository secret securely; never commit credentials.
-- [ ] Add a scheduled workflow with a strict per-run time/cost limit and concurrency lock.
-- [ ] Add a minimal CI workflow and baseline tests.
-- [ ] Configure agent branch naming, PR creation, and safe merge rules.
-- [ ] Test one manually triggered dry run before enabling a daily schedule.
-- [ ] Confirm weekly and monthly reporting.
+Never paste the API key into ChatGPT, an issue, or a repository file. Add it only through GitHub's encrypted Actions Secrets interface.
 
-## 6. Resource and reliability rules
+## 7. Current checkpoint
 
-- Use one scheduled run per day initially, with a hard execution limit.
-- Avoid overlapping runs.
-- Persist progress in GitHub, not only in a temporary runner.
-- Treat an interrupted run as incomplete unless its tests and checkpoint were saved.
-- Do not claim a feature is complete merely because code was generated.
-- A free tier may impose quotas, rate limits, or model restrictions; pause cleanly when exhausted rather than silently switching to paid usage.
-
-## 7. Current blocker
-
-The GitHub repository is accessible and writable, but no model-provider credential or coding-agent runtime has been configured. Therefore, a real autonomous coding schedule cannot safely be enabled yet. A scheduler without a working agent/model would only create failed or empty runs.
-
-## 8. Next implementation sequence
-
-1. Compare compatible coding-agent options for a GitHub Actions cloud runner and a genuinely free/low-cost model route.
-2. Select one route based on current free quotas, permissions, and compatibility.
-3. Add CI and a manual dry-run workflow.
-4. Validate a harmless task (for example, update a small documentation section, test, and open a PR).
-5. Only after success, enable daily scheduled development and weekly reporting.
-
-**Checkpoint:** AD-BOOTSTRAP-001 — Dedicated branch and autonomous-developer plan created. No PKIS application files changed; no autonomous workflow is active.
+**AD-BOOTSTRAP-002**
+- Created branch: `ai-developer/bootstrap`.
+- Added `GEMINI.md` with product constraints and autonomous operating rules.
+- Added `.github/workflows/autonomous-developer.yml` with daily schedule, manual trigger, 25-minute cap, concurrency lock, safe skip when secret is absent, validation, and commit.
+- Added this plan.
+- No PKIS application code changed.
+- No AI model call has run yet.
+- Activation remains blocked until the secret is configured and the branch is merged.
