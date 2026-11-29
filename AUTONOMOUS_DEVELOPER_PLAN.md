@@ -1,6 +1,6 @@
 # Autonomous AI Developer — Bootstrap Plan
 
-**Status:** Bootstrap configured on `ai-developer/bootstrap`; awaiting one-time API-key setup and a manual dry run.
+**Status:** Bootstrap merged into `main`; awaiting one-time API-key setup and a manual dry run.
 **Target:** Daily cloud-based development of Android Offline PKIS with weekly progress reports and monthly architecture reviews.
 **Owner involvement:** No daily approvals. Weekly short review and monthly architecture review only.
 
@@ -60,7 +60,7 @@ The scheduled workflow is configured to skip without an API key. It runs once da
 
 1. Create a Gemini API key in Google AI Studio.
 2. Add it to this repository as an Actions secret named exactly `GEMINI_API_KEY`.
-3. Merge the bootstrap branch into `main`.
+3. (Completed) Bootstrap branch merged into `main` via PR #2.
 4. Run the workflow manually once and inspect the Actions log.
 5. If the dry run succeeds, leave the daily schedule enabled.
 
@@ -69,10 +69,10 @@ Never paste the API key into ChatGPT, an issue, or a repository file. Add it onl
 ## 7. Current checkpoint
 
 **AD-BOOTSTRAP-002**
-- Created branch: `ai-developer/bootstrap`.
+- Created branch `ai-developer/bootstrap` and merged PR #2 into `main`.
 - Added `GEMINI.md` with product constraints and autonomous operating rules.
 - Added `.github/workflows/autonomous-developer.yml` with daily schedule, manual trigger, 25-minute cap, concurrency lock, safe skip when secret is absent, validation, and commit.
-- Added this plan.
+- Added this plan and updated `.gitignore` for agent-local credentials/configuration.
 - No PKIS application code changed.
-- No AI model call has run yet.
-- Activation remains blocked until the secret is configured and the branch is merged.
+- No AI model call has run yet; the workflow has not been dry-run tested.
+- Activation remains blocked until `GEMINI_API_KEY` is added as a GitHub Actions secret and the manual dry run succeeds.
