@@ -1,0 +1,87 @@
+name: PKIS Autonomous Developer
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Once daily at 08:00 Pakistan Standard Time (03:00 UTC).
+    - cron: "0 3 * * *"
+
+concurrency:
+  group: pkis-autonomous-developer
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  develop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Skip safely until API key is configured
+        if: ${{ env.GEMINI_API_KEY == '' }}
+        run: |
+          echo "::notice::Autonomous developer is not active yet. Add GEMINI_API_KEY under Settings > Secrets and variables > Actions."
+          echo "No model calls or repository changes were made."
+
+      - name: Run one bounded autonomous development cycle
+        if: ${{ env.GEMINI_API_KEY != '' }}
+        uses: google-github-actions/run-gemini-cli@v0.1.22
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            Read GEMINI.md first and follow it strictly.
+            Inspect the project state and recent history.
+            Choose and complete exactly one small, testable PKIS development task.
+            Work directly in this checked-out workspace. Do not create a PR.
+            Do not commit or push; the workflow handles the final commit after validation.
+            Run the relevant tests. If code changes cannot be tested, do not claim success.
+            Update PROJECT_STATUS.md, CHANGELOG.md, and a dated run report as required by GEMINI.md.
+            Do not access secrets or private data. Do not add paid services or model weights.
+            If blocked or no safe task exists, write a blocker report and make no product-code changes.
+
+      - name: Validate whitespace and patch integrity
+        if: ${{ env.GEMINI_API_KEY != '' }}
+        run: git diff --check
+
+      - name: Run Python tests when present
+        if: ${{ env.GEMINI_API_KEY != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find . -path './.git' -prune -o -path './.venv' -prune -o -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
+            python -m pip install --disable-pip-version-check pytest
+            python -m pytest -q
+          else
+            echo "No Python tests discovered. Documentation-only changes may proceed; code changes must include tests."
+            changed_code="$(git diff --name-only | grep -E '\.(py|js|ts|java|kt|cpp|c|rs)$' || true)"
+            if [ -n "$changed_code" ]; then
+              echo "Code changed without discoverable tests; refusing to commit."
+              exit 1
+            fi
+          fi
+
+      - name: Commit and push verified changes to main
+        if: ${{ env.GEMINI_API_KEY != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No file changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(ai): autonomous PKIS development checkpoint"
+          git push origin HEAD:main

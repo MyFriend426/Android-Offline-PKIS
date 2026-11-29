@@ -8,6 +8,11 @@ venv/
 !.env.example
 .pytest_cache/
 
+# Gemini / AI agent local configuration
+.gemini/
+.ai-developer/runtime/
+gha-creds-*.json
+
 # Local data and indexes
 data/
 documents/
