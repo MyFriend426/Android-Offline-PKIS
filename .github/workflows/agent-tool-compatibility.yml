@@ -1,0 +1,43 @@
+name: PKIS Agent Tool Compatibility
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Run one bounded tool-call round trip"
+        required: true
+        type: choice
+        options:
+          - groq
+          - cloudflare
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pkis-agent-tool-compatibility
+  cancel-in-progress: false
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_FREE_TIER_CONFIRMED: ${{ vars.GROQ_FREE_TIER_CONFIRMED }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check script syntax
+        run: python3 -m py_compile scripts/agent_tool_compatibility_test.py
+
+      - name: Run isolated tool-call and temporary-file round trip
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        run: python3 scripts/agent_tool_compatibility_test.py "$PROVIDER"
