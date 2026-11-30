@@ -1,6 +1,6 @@
 # Autonomous AI Developer — Bootstrap Plan
 
-**Status:** Bootstrap and provider smoke-test tooling are merged into `main`; Gemini-only autonomous execution is currently blocked by provider availability. Groq and OpenRouter have successful text-response smoke tests, but coding-agent tool compatibility and automatic failover are not implemented.
+**Status:** Bootstrap and provider smoke-test tooling are merged into `main`; Gemini-only autonomous execution is currently blocked by provider availability. Groq, OpenRouter, and Cloudflare have successful generic text-response smoke tests. A separate bounded tool-call/file-round-trip compatibility probe is now implemented for Groq and Cloudflare, but it has not yet been run. Automatic failover is not implemented.
 **Target:** Daily cloud-based development of Android Offline PKIS with weekly progress reports and monthly architecture reviews.
 **Owner involvement:** No daily approvals. Weekly short review and monthly architecture review only.
 
@@ -102,9 +102,11 @@ For every provider and model, record its quota unit and scope separately: RPM, R
 - Groq inference is fail-closed until repository variable `GROQ_FREE_TIER_CONFIRMED=true` is set after verifying the account remains on Free tier and has not enabled paid billing.
 - SambaNova is catalog/authentication-only. Official SambaNova plan information says inference requires a payment method and purchased credits on its Free plan; no generation request is sent.
 - Gemini's latest provider smoke test returned HTTP 503 high demand after earlier timeouts. Do not repeatedly retry 503; the autonomous developer remains Gemini-only and is not yet proven resilient to this outage.
-- **Cloudflare candidate:** Adapter added for `@cf/meta/llama-3.1-8b-instruct`; no account token or account-specific plan verification is available. Not counted as verified.
-- **Not yet implemented:** Automatic fallback and coding-agent tool compatibility.
-- Next: if the account is confirmed on Workers Free, add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_FREE_TIER_CONFIRMED=true`, then run only the Cloudflare smoke test. Do not test on Workers Paid.
+- **Cloudflare:** Live text inference verified for `@cf/meta/llama-3.1-8b-instruct`; owner confirmed Workers Free Active and no payment method on file. Cost remains `unknown` in the response, so retain the explicit Free-plan guard and never describe this as a per-request billing audit.
+- Added `.github/workflows/agent-tool-compatibility.yml` and `scripts/agent_tool_compatibility_test.py`. This manual probe forces one function call, executes only a fixed temporary-file write/read operation, and asks for a final acknowledgement. It is bounded to Groq or Cloudflare, uses low token caps, and has no repository write access. **It is implemented but not yet executed.**
+- Official Cloudflare documentation distinguishes traditional function calling from embedded function calling; embedded execution is not supported through the REST API. The probe therefore targets the OpenAI-compatible Chat Completions function-call round trip, not Cloudflare's embedded Workers-only helper.
+- **Not yet implemented:** Automatic fallback and actual coding-agent integration. A successful isolated tool round trip is necessary evidence, but not sufficient proof that Gemini CLI or another complete coding agent can use that provider as its backend.
+- Next: manually run `PKIS Agent Tool Compatibility` once for `cloudflare` and once for `groq`; review the exact result. Do not connect either provider to autonomous production runs until the tool round trip succeeds and a separate coding-agent integration path is proven.
 
 ## 9. Current checkpoint
 
