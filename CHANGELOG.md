@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Cloudflare model migration after HTTP 410
+- The agent compatibility probe returned HTTP 410 because `@cf/meta/llama-3.1-8b-instruct` is deprecated.
+- Replaced the deprecated model ID with `@cf/zai-org/glm-4.7-flash` in both Cloudflare smoke-test and tool-compatibility scripts, and updated the unit-test expectation.
+- Cloudflare documents GLM-4.7-Flash as available on Workers Free with multi-turn tool-calling support. Replacement inference/tool compatibility remains pending a fresh workflow run.
+
 ## 2026-11-30 — Agent tool compatibility probe
 - Added a manual GitHub Actions workflow to probe Groq and Cloudflare function-call round trips independently.
 - The probe forces one declared tool call and executes only a fixed temporary-file write/read operation in the ephemeral runner; it does not edit the repository or access user files.
