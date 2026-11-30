@@ -2,9 +2,9 @@
 
 **Project:** Android Offline PKIS  
 **Application milestone:** M0 — foundation initialized; application implementation has not started.  
-**Development-infrastructure milestone:** Provider smoke-test tooling exists; three API routes have successful generic text-response tests. Both Groq and Cloudflare have passed the bounded multi-turn tool roundtrip probe.  
+**Development-infrastructure milestone:** Provider smoke-test and compatibility tooling exist. Groq and Cloudflare have passed both bounded multi-turn tool roundtrip and isolated repository-edit compatibility probes.  
 **Last verified:** 2026-11-30  
-**Next action:** Evaluate whether the verified provider tool APIs can support a safely scoped repository-edit adapter; do not enable automatic failover yet.
+**Next action:** Verify OpenRouter tool-calling compatibility under the free-only route; do not enable automatic failover yet.
 
 ## Verified project facts
 - Repository: `MyFriend426/Android-Offline-PKIS`, default branch `main`.
@@ -17,9 +17,9 @@
 ## Provider/development infrastructure checkpoint
 - Provider smoke-test script: `scripts/provider_smoke_test.py`.
 - Manual verification workflow: `.github/workflows/provider-verification.yml`.
-- Groq: `openai/gpt-oss-20b` returned a successful generic text response and passed the bounded function/tool roundtrip. Latest tool result: `AGENT_TOOL_ROUNDTRIP_OK`, exactly one tool call, temporary-file roundtrip successful, final marker found, no unexpected extra calls, 0.99s. Owner-confirmed Free tier; rate-limit headers observed. Cost was not separately audited.
+- Groq: `openai/gpt-oss-20b` passed the bounded repository-edit compatibility probe in PR #3 / Actions run `46467073591`. Two sequential tool calls created and replaced only the allowlisted fixture; exact content, changed-path restriction, and final marker verified. Owner-confirmed Free tier; cost was not separately audited.
 - OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0. This is a router route, not an additional independent model provider. Tool compatibility has not been tested.
-- Cloudflare Workers AI: `@cf/zai-org/glm-4.7-flash` passed the bounded function/tool roundtrip: exactly one forced function call, temporary-file write/read successful, final marker found, no unexpected extra calls, 4.99s. This is not full Gemini CLI or autonomous repository-edit compatibility.
+- Cloudflare Workers AI: `@cf/zai-org/glm-4.7-flash` passed the bounded repository-edit compatibility probe in PR #3 / Actions run `46467073591`. Two sequential tool calls created and replaced only the allowlisted fixture; exact content, changed-path restriction, and final marker verified (6.55s). This is not full Gemini CLI or autonomous-agent compatibility. Keep Free-plan guard; no per-request cost audit.
 - Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
 - SambaNova: no inference request sent; free inference entitlement not established.
 - Automatic provider failover and coding-agent integration are not implemented.
@@ -34,9 +34,11 @@
 - [x] Cloudflare Workers AI generic text-response route verified under Workers Free account guard.
 - [x] Cloudflare GLM-4.7-Flash bounded multi-turn function/tool roundtrip verified.
 - [x] Groq GPT-OSS-20B bounded multi-turn function/tool roundtrip verified.
+- [x] Groq and Cloudflare bounded repository-edit compatibility verified in isolated PR #3 workflow (run `46467073591`).
 
 ## In progress
-- [ ] Assess safe, narrowly scoped repository-edit compatibility for Groq and Cloudflare before any agent integration.
+- [x] Assess safe, narrowly scoped repository-edit compatibility for Groq and Cloudflare in an isolated fixture-only workflow.
+- [ ] Test OpenRouter tool-calling compatibility while pinned to the free-only route.
 - [ ] Design bounded, quota-aware, zero-spend provider orchestration only after adapter compatibility and safety checks.
 
 ## Pending application milestones
@@ -56,11 +58,14 @@
 - A successful bounded tool roundtrip does not by itself establish compatibility with Gemini CLI or a full autonomous coding agent.
 - Keep development incremental and preserve exact test outcomes.
 
-## Last checkpoint — CP-004 (2026-11-30)
+## Last checkpoint — CP-005 (2026-11-30)
 - Groq `openai/gpt-oss-20b` agent-tool probe: `AGENT_TOOL_ROUNDTRIP_OK`; exactly 1 tool call; fixed temporary-file write/read `ok`; final marker found; 18 final-content characters; reasoning present; finish reason `stop`; 0 unexpected final tool calls; latency 0.99s.
 - Cloudflare `@cf/zai-org/glm-4.7-flash` previously passed the same bounded roundtrip in 4.99s.
-- These verify the specific two-request function/tool probe only. They do not test repository modifications, Gemini CLI protocol compatibility, or autonomous developer integration.
+- PR #3 was merged to `main` after both Groq and Cloudflare jobs passed. Merge commit: `8d0c887d713ff5f253c55f71c68cedd8a83d631e`.
+- Repository-edit probe performed two sequential tool calls against only `tests/fixtures/agent_edit_probe.txt`; exact content, allowlisted-only change, final marker, and zero unexpected final tool calls were verified.
+- This verifies a constrained fixture-only repository-edit workflow, not Gemini CLI protocol compatibility or a complete autonomous developer agent.
 - Cloudflare account remains owner-confirmed Workers Free Active with no payment method on file; no per-request billing audit. Keep Free guard and monitor usage. Groq Free tier was owner-confirmed; cost not separately audited.
 - OpenRouter free route returned reported cost 0, but tool compatibility and independence as a provider are not established.
 - Gemini remains unverified after HTTP 503/high-demand and prior timeouts. SambaNova inference remains deliberately untested.
 - No automatic failover or PKIS application implementation yet.
+- Next provider task: OpenRouter tool-call compatibility; keep `openrouter/free` pinned and do not permit paid routing.
