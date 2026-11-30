@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       provider:
-        description: "Run the isolated two-step repository-edit probe"
+        description: "Run one isolated repository-edit probe"
         required: true
         type: choice
         options:
@@ -22,21 +22,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: pkis-agent-repository-edit-compatibility-${{ matrix.provider }}
+  group: pkis-agent-repository-edit-compatibility
   cancel-in-progress: false
 
 jobs:
-  repository-edit-compatibility:
-    if: github.event_name != 'workflow_dispatch' || matrix.provider == inputs.provider
-    strategy:
-      fail-fast: false
-      matrix:
-        provider:
-          - groq
-          - cloudflare
+  groq:
+    if: github.event_name == 'pull_request' || inputs.provider == 'groq'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
+      PROVIDER: groq
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GROQ_FREE_TIER_CONFIRMED: ${{ vars.GROQ_FREE_TIER_CONFIRMED }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -48,17 +43,12 @@ jobs:
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
-
       - name: Confirm clean checkout and compile probe
         run: |
           test -z "$(git status --porcelain)"
           python3 -m py_compile scripts/agent_repository_edit_test.py
-
-      - name: Run allowlisted repository-edit probe
-        env:
-          PROVIDER: ${{ matrix.provider }}
+      - name: Run Groq repository-edit probe
         run: python3 scripts/agent_repository_edit_test.py "$PROVIDER"
-
       - name: Confirm probe did not alter any other path
         if: always()
         run: |
@@ -66,6 +56,40 @@ jobs:
           changed="$(git diff --name-only)"
           if [ -n "$changed" ] && [ "$changed" != "tests/fixtures/agent_edit_probe.txt" ]; then
             echo "Unexpected path changed:"
-            printf '%s\n' "$changed"
+            printf '%s\\n' "$changed"
+            exit 1
+          fi
+
+  cloudflare:
+    if: github.event_name == 'pull_request' || inputs.provider == 'cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROVIDER: cloudflare
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_FREE_TIER_CONFIRMED: ${{ vars.GROQ_FREE_TIER_CONFIRMED }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
+    steps:
+      - name: Checkout the pull request or selected test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - name: Confirm clean checkout and compile probe
+        run: |
+          test -z "$(git status --porcelain)"
+          python3 -m py_compile scripts/agent_repository_edit_test.py
+      - name: Run Cloudflare repository-edit probe
+        run: python3 scripts/agent_repository_edit_test.py "$PROVIDER"
+      - name: Confirm probe did not alter any other path
+        if: always()
+        run: |
+          git diff --check
+          changed="$(git diff --name-only)"
+          if [ -n "$changed" ] && [ "$changed" != "tests/fixtures/agent_edit_probe.txt" ]; then
+            echo "Unexpected path changed:"
+            printf '%s\\n' "$changed"
             exit 1
           fi
