@@ -14,13 +14,12 @@
 
 ## Validation history
 - Initial live inference on `@cf/meta/llama-3.1-8b-instruct` succeeded with a non-empty response (0.37s); the model did not return the exact requested sentinel.
-- A later agent-tool compatibility attempt returned:
-  ```
-  RESULT provider=cloudflare status=HTTP_ERROR http=410 latency_s=0.10
-  ```
-- Root cause: the selected Llama 3.1 model is deprecated. This is not evidence of an invalid API token or account ID.
-- The replacement model is documented as Free-plan accessible and tool-calling capable, but its live inference and tool round trip are **not yet verified**.
-- The smoke-test API does not expose a per-request billing audit in the prior result (`cost=unknown`). Keep the Free-plan guard and monitor the account's Neurons usage. Do not claim zero cost solely from the absence of a payment method.
+- A later agent-tool compatibility attempt returned HTTP 410 because the selected Llama 3.1 model was deprecated. This was not evidence of an invalid API token or account ID.
+- First GLM-4.7-Flash tool probe returned exactly one forced function call and completed the fixed temporary-file write/read, but the final model response lacked the expected marker (`FINAL_RESPONSE_NOT_VERIFIED`, 5.62s). That attempt verified tool-call generation and local execution, but not the complete roundtrip.
+- Updated the probe with a clearer system instruction, 256-token output cap, and safe diagnostics for final content length, reasoning presence, finish reason, and unexpected extra tool calls.
+- **Controlled rerun passed:** `AGENT_TOOL_ROUNDTRIP_OK`, model `@cf/zai-org/glm-4.7-flash`, `tool_call_count=1`, `local_temp_file_roundtrip=ok`, `final_contains_marker=True`, `final_content_chars=18`, `reasoning_present=True`, `finish_reason=stop`, `unexpected_final_tool_calls=0`, latency 4.99s.
+- Conclusion: the bounded two-request function/tool roundtrip is verified for this model and test harness. This is not a full Gemini CLI compatibility test, repository-edit test, or proof that Cloudflare can yet replace the existing autonomous developer backend.
+- The smoke-test API does not expose a per-request billing audit (`cost=unknown` in the earlier result). Keep the Free-plan guard and monitor the account's Neurons usage. Do not claim zero cost solely from the absence of a payment method.
 
 ## Next step
-Run the manual compatibility workflow again with provider `cloudflare`. If it succeeds, record the exact output and only then assess whether Cloudflare can be integrated into a bounded coding-agent adapter. A successful function-call round trip is necessary but not sufficient proof of Gemini CLI compatibility.
+Run the existing bounded compatibility probe for Groq. If autonomous coding integration is later considered, add a separately scoped repository-edit test with explicit path limits and review controls; do not enable automatic provider failover until its safety and quota rules are implemented.
