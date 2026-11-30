@@ -100,6 +100,9 @@ def run_provider(name: str) -> bool | None:
         url = base + "/chat/completions"
         payload = {"model": spec["model"], "messages": [{"role": "user", "content": PROMPT}], "temperature": 0, "max_tokens": 128}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if name == "groq":
+            # Identify this legitimate API client explicitly instead of urllib's generic default.
+            headers["User-Agent"] = "Android-Offline-PKIS-Provider-Smoke-Test/1.0 (+https://github.com/MyFriend426/Android-Offline-PKIS)"
         if name == "openrouter":
             headers["X-Title"] = "Android Offline PKIS provider smoke test"
 
