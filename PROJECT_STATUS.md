@@ -19,7 +19,7 @@
 - Manual verification workflow: `.github/workflows/provider-verification.yml`.
 - Groq: successful generic text response from `openai/gpt-oss-20b`; owner-confirmed Free tier; rate-limit headers observed.
 - OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0.
-- Cloudflare Workers AI: initial direct REST text inference succeeded on `@cf/meta/llama-3.1-8b-instruct`, but a later tool-compatibility run returned HTTP 410 because the model is deprecated. Scripts/tests have been migrated to `@cf/zai-org/glm-4.7-flash` (Cloudflare lists it as Free-plan accessible and tool-calling capable); the replacement has not yet been re-tested.
+- Cloudflare Workers AI: `@cf/zai-org/glm-4.7-flash` returned one forced function call and the test runner successfully wrote/read the fixed temporary file. The final model response did not contain the expected marker, so full multi-turn completion remains unverified. Probe now includes a clearer system instruction, 256-token cap, and diagnostics for finish reason/reasoning/content length; controlled rerun pending.
 - Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
 - SambaNova: no inference request sent; free inference entitlement not established.
 - Automatic provider failover and coding-agent tool compatibility are not implemented.
@@ -34,7 +34,7 @@
 - [x] Cloudflare Workers AI generic text-response route verified under Workers Free account guard.
 
 ## In progress
-- [ ] Test coding-agent tool/file-operation compatibility independently from simple text generation.
+- [ ] Complete Cloudflare multi-turn tool-call test; first run verified function-call generation and local temporary-file execution, but not final model acknowledgement.
 - [ ] Design bounded, quota-aware, zero-spend failover only after compatibility checks.
 
 ## Pending application milestones
