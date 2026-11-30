@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""One-request provider smoke test. Never prints API keys or full error payloads."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+PROMPT = "Reply exactly: PKIS_PROVIDER_OK"
+TIMEOUT = 30
+QUOTA_HEADERS = (
+    "retry-after",
+    "x-ratelimit-limit-requests",
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens",
+    "x-ratelimit-remaining-tokens",
+    "x-ratelimit-reset-tokens",
+)
+
+PROVIDERS = {
+    "gemini": {"secret": "GEMINI_API_KEY", "model": "gemini-3.8-flash"},
+    "groq": {"secret": "GROQ_API_KEY", "model": "openai/gpt-oss-20b"},
+    "openrouter": {"secret": "OPENROUTER_API_KEY", "model": "openrouter/free"},
+    # SambaNova currently documents pay-as-you-go pricing and says a payment
+    # method plus purchased credits are required before inference. Catalog-only
+    # auth check is safe; do not send a billable generation request.
+    "sambanova": {"secret": "SAMBANOVA_API_KEY", "model": "catalog-only"},
+}
+
+
+def _json_request(url: str, headers: dict[str, str], payload: dict | None = None):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, data=data, headers=headers, method="GET" if data is None else "POST")
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            body = response.read(1_000_000)
+            return response.status, dict(response.headers.items()), json.loads(body or b"{}"), time.monotonic() - started
+    except urllib.error.HTTPError as exc:
+        body = exc.read(16_384)
+        try:
+            parsed = json.loads(body or b"{}")
+        except (ValueError, TypeError):
+            parsed = {}
+        return exc.code, dict(exc.headers.items()), parsed, time.monotonic() - started
+    except Exception as exc:  # Do not print exception text: it may contain a URL.
+        return 0, {}, {"error": {"message": type(exc).__name__}}, time.monotonic() - started
+
+
+def _error_summary(body: dict) -> str:
+    error = body.get("error", body)
+    if isinstance(error, dict):
+        code = error.get("code") or error.get("type") or "provider_error"
+        message = error.get("message") or "No error message returned"
+        return f"{str(code)[:60]}: {str(message)[:220]}"
+    return "Unstructured provider error"
+
+
+def run_provider(name: str) -> bool:
+    spec = PROVIDERS[name]
+    key = os.environ.get(spec["secret"], "").strip()
+    if not key:
+        print(f"RESULT provider={name} status=SKIPPED reason=missing_secret")
+        return False
+
+    if name == "sambanova":
+        status, headers, body, elapsed = _json_request(
+            "https://api.sambanova.ai/v1/models",
+            {"Authorization": f"Bearer {key}", "Accept": "application/json"},
+        )
+        if 200 <= status < 300:
+            print(f"RESULT provider={name} status=AUTH_AND_MODEL_CATALOG_OK inference=NOT_RUN reason=avoid_possible_paid_usage latency_s={elapsed:.2f}")
+            return True
+        print(f"RESULT provider={name} status=FAILED http={status} detail={_error_summary(body)}")
+        return False
+
+    if name == "gemini":
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{spec['model']}:generateContent?key={key}"
+        payload = {"contents": [{"parts": [{"text": PROMPT}]}], "generationConfig": {"temperature": 0, "maxOutputTokens": 16}}
+        headers = {"Content-Type": "application/json"}
+    else:
+        base = "https://api.groq.com/openai/v1" if name == "groq" else "https://openrouter.ai/api/v1"
+        url = base + "/chat/completions"
+        payload = {"model": spec["model"], "messages": [{"role": "user", "content": PROMPT}], "temperature": 0, "max_tokens": 16}
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if name == "openrouter":
+            headers["X-Title"] = "Android Offline PKIS provider smoke test"
+
+    status, response_headers, body, elapsed = _json_request(url, headers, payload)
+    quota = {k: v for k, v in response_headers.items() if k.lower() in QUOTA_HEADERS}
+    if 200 <= status < 300:
+        if name == "gemini":
+            candidates = body.get("candidates") or []
+            parts = (candidates[0].get("content", {}).get("parts", []) if candidates else [])
+            answer = " ".join(p.get("text", "") for p in parts if isinstance(p, dict))
+        else:
+            choices = body.get("choices") or []
+            answer = choices[0].get("message", {}).get("content", "") if choices else ""
+        if not answer:
+            print(f"RESULT provider={name} status=EMPTY_RESPONSE http={status} quota={json.dumps(quota, sort_keys=True)}")
+            return False
+        safe_answer = " ".join(str(answer).split())[:100]
+        print(f"RESULT provider={name} status=MODEL_RESPONSE_OK model={spec['model']} latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} response={safe_answer!r}")
+        return True
+
+    category = "QUOTA_OR_RATE_LIMIT" if status == 429 else "BILLING_OR_PAYMENT_REQUIRED" if status == 402 else "AUTH_FAILED" if status in (401, 403) else "PROVIDER_ERROR"
+    print(f"RESULT provider={name} status={category} http={status} latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} detail={_error_summary(body)}")
+    return False
+
+
+def main() -> int:
+    selected = sys.argv[1] if len(sys.argv) > 1 else "all"
+    names = list(PROVIDERS) if selected == "all" else [selected]
+    if any(name not in PROVIDERS for name in names):
+        print("Unknown provider selection.")
+        return 2
+    results = [run_provider(name) for name in names]
+    passed = sum(results)
+    print(f"SUMMARY passed={passed} attempted={len(results)}")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
