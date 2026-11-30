@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Agent tool compatibility probe
+- Added a manual GitHub Actions workflow to probe Groq and Cloudflare function-call round trips independently.
+- The probe forces one declared tool call and executes only a fixed temporary-file write/read operation in the ephemeral runner; it does not edit the repository or access user files.
+- Added low output-token caps, provider-specific Free-plan guards, and no paid fallback.
+- Probe is implemented but not yet executed. It does not by itself establish full Gemini CLI/coding-agent backend compatibility.
+
 ## 2026-11-30 — Cloudflare live verification
 - Cloudflare Workers AI direct REST smoke test succeeded for `@cf/meta/llama-3.1-8b-instruct` (0.37s; non-empty response; one selected provider passed).
 - Owner confirmed Workers Free is Active and no payment method is on file.
