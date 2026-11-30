@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Cloudflare live verification
+- Cloudflare Workers AI direct REST smoke test succeeded for `@cf/meta/llama-3.1-8b-instruct` (0.37s; non-empty response; one selected provider passed).
+- Owner confirmed Workers Free is Active and no payment method is on file.
+- Recorded cost as unknown; the test did not provide a per-request billing audit or quota headers.
+- Cloudflare response was not an exact sentinel match, so this verifies a working inference route, not strict instruction-following or tool compatibility.
+- Updated provider and project checkpoints; coding-agent compatibility remains untested.
+
 ## 2026-11-30
 - Recorded provider verification outcomes: Groq returned a valid Free-tier model response; OpenRouter returned a valid response through its free-only router with reported cost 0.
 - Recorded Gemini HTTP 503 high-demand response and kept it pending; no repeated retry loop.
