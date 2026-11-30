@@ -85,8 +85,43 @@ def post_chat(url: str, key: str, model: str, messages: list[dict], *, force_too
         },
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-        return json.loads(response.read(512_000))
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            status = response.status
+            content_type = response.headers.get("Content-Type", "unknown")
+            raw = response.read(512_000)
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        content_type = exc.headers.get("Content-Type", "unknown") if exc.headers else "unknown"
+        raw = exc.read(512_000)
+        preview = safe_response_preview(raw, key)
+        raise ApiResponseError(status, content_type, preview) from None
+
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        preview = safe_response_preview(raw, key)
+        raise ApiResponseError(status, content_type, preview) from None
+
+
+class ApiResponseError(RuntimeError):
+    def __init__(self, status: int, content_type: str, preview: str):
+        super().__init__("api_response_not_valid_json")
+        self.status = status
+        self.content_type = content_type
+        self.preview = preview
+
+
+def safe_response_preview(raw: bytes, secret: str) -> str:
+    """Return a short, redacted response hint without exposing credentials."""
+    text = raw[:4096].decode("utf-8", errors="replace")
+    if secret:
+        text = text.replace(secret, "[REDACTED]")
+    import re
+    text = re.sub(r"(?i)bearer\\s+[^\\s\\\"']+", "Bearer [REDACTED]", text)
+    text = re.sub(r"(?i)(api[_-]?key|token|authorization)(\\s*[:=]\\s*)[^,\\s\\\"']+", r"\\1\\2[REDACTED]", text)
+    text = re.sub(r"\\b[A-Za-z0-9_-]{32,}\\b", "[REDACTED_LONG_VALUE]", text)
+    return " ".join(text.split())[:180]
 
 
 def execute_allowlisted_edit(arguments_json: str, expected_operation: str) -> str:
@@ -192,6 +227,13 @@ def run(provider: str) -> int:
             f"latency_s={time.monotonic()-started:.2f}"
         )
         return 0 if ok else 1
+    except ApiResponseError as exc:
+        print(
+            f"RESULT provider={provider} status=API_RESPONSE_ERROR http={exc.status} "
+            f"content_type={exc.content_type!r} preview={exc.preview!r} "
+            f"latency_s={time.monotonic()-started:.2f}"
+        )
+        return 1
     except urllib.error.HTTPError as exc:
         print(f"RESULT provider={provider} status=HTTP_ERROR http={exc.code} latency_s={time.monotonic()-started:.2f}")
         return 1
