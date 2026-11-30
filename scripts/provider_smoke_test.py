@@ -25,6 +25,7 @@ PROVIDERS = {
     "gemini": {"secret": "GEMINI_API_KEY", "model": "gemini-3.8-flash"},
     "groq": {"secret": "GROQ_API_KEY", "model": "openai/gpt-oss-20b", "free_tier_guard": "GROQ_FREE_TIER_CONFIRMED"},
     "openrouter": {"secret": "OPENROUTER_API_KEY", "model": "openrouter/free"},
+    "cloudflare": {"secret": "CLOUDFLARE_API_TOKEN", "model": "@cf/meta/llama-3.1-8b-instruct", "free_tier_guard": "CLOUDFLARE_FREE_TIER_CONFIRMED", "account_id_env": "CLOUDFLARE_ACCOUNT_ID"},
     # SambaNova currently documents pay-as-you-go pricing and says a payment
     # method plus purchased credits are required before inference. Catalog-only
     # auth check is safe; do not send a billable generation request.
@@ -70,12 +71,41 @@ def _error_summary(body: dict) -> str:
     return "Unstructured provider error"
 
 
+
+def _run_cloudflare(spec: dict, token: str) -> bool | None:
+    if os.environ.get(spec["free_tier_guard"], "").lower() != "true":
+        print("RESULT provider=cloudflare status=SKIPPED reason=zero_spend_guard_not_confirmed")
+        return None
+    account_id = os.environ.get(spec["account_id_env"], "").strip()
+    if not account_id:
+        print("RESULT provider=cloudflare status=SKIPPED reason=missing_account_id")
+        return None
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{spec['model']}"
+    payload = {"prompt": PROMPT, "temperature": 0, "max_tokens": 32}
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    status, response_headers, body, elapsed = _json_request(url, headers, payload)
+    quota = {k: v for k, v in response_headers.items() if k.lower() in QUOTA_HEADERS}
+    if 200 <= status < 300 and body.get("success") is True:
+        result = body.get("result") or {}
+        answer = result.get("response", "") if isinstance(result, dict) else ""
+        if answer:
+            safe_answer = " ".join(str(answer).split())[:100]
+            print(f"RESULT provider=cloudflare status=MODEL_RESPONSE_OK model={spec['model']} cost=unknown latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} response={safe_answer!r}")
+            return True
+        print("RESULT provider=cloudflare status=EMPTY_RESPONSE")
+        return False
+    diagnostic_headers = {k: v for k, v in response_headers.items() if k.lower() in ("content-type", "server", "x-request-id", "request-id", "cf-ray")}
+    print(f"RESULT provider=cloudflare status=PROVIDER_ERROR http={status} latency_s={elapsed:.2f} headers={json.dumps(diagnostic_headers, sort_keys=True)} detail={_error_summary(body)}")
+    return False
+
 def run_provider(name: str) -> bool | None:
     spec = PROVIDERS[name]
     key = os.environ.get(spec["secret"], "").strip()
     if not key:
         print(f"RESULT provider={name} status=SKIPPED reason=missing_secret")
         return None
+    if name == "cloudflare":
+        return _run_cloudflare(spec, key)
     if name == "groq" and os.environ.get(spec["free_tier_guard"], "").lower() != "true":
         print("RESULT provider=groq status=SKIPPED reason=zero_spend_guard_not_confirmed")
         return None
