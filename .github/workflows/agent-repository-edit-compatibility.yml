@@ -1,6 +1,13 @@
 name: PKIS Agent Repository Edit Compatibility
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/agent-repository-edit-compatibility.yml"
+      - "scripts/agent_repository_edit_test.py"
+      - "tests/fixtures/agent_edit_probe.txt"
   workflow_dispatch:
     inputs:
       provider:
@@ -15,11 +22,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: pkis-agent-repository-edit-compatibility
+  group: pkis-agent-repository-edit-compatibility-${{ matrix.provider }}
   cancel-in-progress: false
 
 jobs:
   repository-edit-compatibility:
+    if: github.event_name != 'workflow_dispatch' || matrix.provider == inputs.provider
+    strategy:
+      fail-fast: false
+      matrix:
+        provider:
+          - groq
+          - cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -29,10 +43,10 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
     steps:
-      - name: Checkout the selected disposable test branch
+      - name: Checkout the pull request or selected test branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Confirm clean checkout and compile probe
@@ -42,7 +56,7 @@ jobs:
 
       - name: Run allowlisted repository-edit probe
         env:
-          PROVIDER: ${{ inputs.provider }}
+          PROVIDER: ${{ matrix.provider }}
         run: python3 scripts/agent_repository_edit_test.py "$PROVIDER"
 
       - name: Confirm probe did not alter any other path
