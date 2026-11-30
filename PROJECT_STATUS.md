@@ -2,7 +2,7 @@
 
 **Project:** Android Offline PKIS  
 **Application milestone:** M0 — foundation initialized; application implementation has not started.  
-**Development-infrastructure milestone:** Provider smoke-test tooling exists; two API routes have successful text-response tests.  
+**Development-infrastructure milestone:** Provider smoke-test tooling exists; three API routes have successful generic text-response tests.  
 **Last verified:** 2026-11-30  
 **Next action:** Establish a safe multi-provider coding-agent compatibility test before implementing automatic failover.
 
@@ -19,9 +19,9 @@
 - Manual verification workflow: `.github/workflows/provider-verification.yml`.
 - Groq: successful generic text response from `openai/gpt-oss-20b`; owner-confirmed Free tier; rate-limit headers observed.
 - OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0.
+- Cloudflare Workers AI: successful direct REST inference from `@cf/meta/llama-3.1-8b-instruct`; 0.37s; non-empty response. Owner confirmed Workers Free Active and no payment method on file. Script reports `cost=unknown`; no per-request billing audit.
 - Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
 - SambaNova: no inference request sent; free inference entitlement not established.
-- Cloudflare Workers AI: guarded direct REST smoke-test adapter and unit tests added; not run pending account token, account ID, and Workers Free-plan confirmation. Free allocation is 10,000 Neurons/day; Workers Paid overage is billable.
 - Automatic provider failover and coding-agent tool compatibility are not implemented.
 - See `PROVIDER_STATUS.md` for evidence and qualifications.
 
@@ -31,9 +31,9 @@
 - [x] Autonomous developer bootstrap workflow added (Gemini CLI only).
 - [x] Provider smoke-test script and manual workflow added.
 - [x] Groq and OpenRouter generic text-response routes verified.
+- [x] Cloudflare Workers AI generic text-response route verified under Workers Free account guard.
 
 ## In progress
-- [ ] Verify Cloudflare Workers AI only if account is confirmed on Workers Free; guarded adapter is present.
 - [ ] Test coding-agent tool/file-operation compatibility independently from simple text generation.
 - [ ] Design bounded, quota-aware, zero-spend failover only after compatibility checks.
 
@@ -54,9 +54,13 @@
 - A provider is not considered a coding-agent backend until tool calls and repository edits are tested.
 - Keep development incremental and preserve exact test outcomes.
 
-## Last checkpoint — CP-001 (2026-11-30)
-- Result: Provider verification infrastructure is present; Groq and OpenRouter returned valid generic model responses.
+## Last checkpoint — CP-002 (2026-11-30)
+- Cloudflare unit tests: 2 passed.
+- Cloudflare live inference: `MODEL_RESPONSE_OK`, model `@cf/meta/llama-3.1-8b-instruct`, latency 0.37s, non-empty response; summary `passed=1 failed=0 skipped=0 selected=1`.
+- Cloudflare response did not exactly match requested sentinel; this test confirms successful non-empty inference, not strict instruction-following.
+- Account plan confirmed by owner: Workers Free Active; no payment method on file.
+- Cost remains `unknown` in test output; do not call this a per-request zero-cost audit.
+- Next: separately test tool/function calling and bounded code-edit workflow. Do not yet add Cloudflare to autonomous coding-agent failover.
 - Gemini: HTTP 503 high-demand response; retry paused.
 - SambaNova: inference deliberately not tested.
 - Application runtime tests: not run; application code is not yet present.
-- Next: investigate one additional no-payment provider and validate tool-calling compatibility before designing failover.
