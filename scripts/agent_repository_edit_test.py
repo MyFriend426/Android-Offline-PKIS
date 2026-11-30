@@ -118,9 +118,9 @@ def safe_response_preview(raw: bytes, secret: str) -> str:
     if secret:
         text = text.replace(secret, "[REDACTED]")
     import re
-    text = re.sub(r"(?i)bearer\\s+[^\\s\\\"']+", "Bearer [REDACTED]", text)
-    text = re.sub(r"(?i)(api[_-]?key|token|authorization)(\\s*[:=]\\s*)[^,\\s\\\"']+", r"\\1\\2[REDACTED]", text)
-    text = re.sub(r"\\b[A-Za-z0-9_-]{32,}\\b", "[REDACTED_LONG_VALUE]", text)
+    text = re.sub(r"(?i)bearer\s+\S+", "Bearer [REDACTED]", text)
+    text = re.sub(r"(?i)(api[_-]?key|token|authorization)\s*[:=]\s*\S+", r"\1=[REDACTED]", text)
+    text = re.sub(r"\b[A-Za-z0-9_-]{32,}\b", "[REDACTED_LONG_VALUE]", text)
     return " ".join(text.split())[:180]
 
 
