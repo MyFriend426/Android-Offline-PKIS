@@ -25,7 +25,7 @@ PROVIDERS = {
     "gemini": {"secret": "GEMINI_API_KEY", "model": "gemini-3.8-flash"},
     "groq": {"secret": "GROQ_API_KEY", "model": "openai/gpt-oss-20b", "free_tier_guard": "GROQ_FREE_TIER_CONFIRMED"},
     "openrouter": {"secret": "OPENROUTER_API_KEY", "model": "openrouter/free"},
-    "cloudflare": {"secret": "CLOUDFLARE_API_TOKEN", "model": "@cf/meta/llama-3.1-8b-instruct", "free_tier_guard": "CLOUDFLARE_FREE_TIER_CONFIRMED", "account_id_env": "CLOUDFLARE_ACCOUNT_ID"},
+    "cloudflare": {"secret": "CLOUDFLARE_API_TOKEN", "model": "@cf/zai-org/glm-4.7-flash", "free_tier_guard": "CLOUDFLARE_FREE_TIER_CONFIRMED", "account_id_env": "CLOUDFLARE_ACCOUNT_ID"},
     # SambaNova currently documents pay-as-you-go pricing and says a payment
     # method plus purchased credits are required before inference. Catalog-only
     # auth check is safe; do not send a billable generation request.
