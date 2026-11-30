@@ -96,6 +96,8 @@ def run_provider(name: str) -> bool | None:
     status, response_headers, body, elapsed = _json_request(url, headers, payload)
     quota = {k: v for k, v in response_headers.items() if k.lower() in QUOTA_HEADERS}
     if 200 <= status < 300:
+        choices = []
+        message = {}
         if name == "gemini":
             candidates = body.get("candidates") or []
             parts = (candidates[0].get("content", {}).get("parts", []) if candidates else [])
