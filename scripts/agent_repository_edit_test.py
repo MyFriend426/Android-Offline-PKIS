@@ -124,8 +124,19 @@ def safe_response_preview(raw: bytes, secret: str) -> str:
     return " ".join(text.split())[:180]
 
 
+class ToolArgumentsError(RuntimeError):
+    def __init__(self, operation: str, preview: str):
+        super().__init__("tool_arguments_not_valid_json")
+        self.operation = operation
+        self.preview = preview
+
+
 def execute_allowlisted_edit(arguments_json: str, expected_operation: str) -> str:
-    args = json.loads(arguments_json)
+    try:
+        args = json.loads(arguments_json)
+    except json.JSONDecodeError:
+        preview = safe_response_preview(arguments_json.encode("utf-8", errors="replace"), "")
+        raise ToolArgumentsError(expected_operation, preview) from None
     if not isinstance(args, dict) or set(args) != {"operation", "content"}:
         raise ValueError("invalid_tool_arguments")
     if args["operation"] != expected_operation:
@@ -227,6 +238,12 @@ def run(provider: str) -> int:
             f"latency_s={time.monotonic()-started:.2f}"
         )
         return 0 if ok else 1
+    except ToolArgumentsError as exc:
+        print(
+            f"RESULT provider={provider} status=TOOL_ARGUMENTS_ERROR operation={exc.operation} "
+            f"preview={exc.preview!r} latency_s={time.monotonic()-started:.2f}"
+        )
+        return 1
     except ApiResponseError as exc:
         print(
             f"RESULT provider={provider} status=API_RESPONSE_ERROR http={exc.status} "
