@@ -66,7 +66,34 @@ The scheduled workflow is configured to skip without an API key. It runs once da
 
 Never paste the API key into ChatGPT, an issue, or a repository file. Add it only through GitHub's encrypted Actions Secrets interface.
 
-## 7. Current checkpoint
+## 8. Multi-provider backup strategy (approved direction; implementation pending)
+
+The Gemini-only bootstrap is a single point of failure. The target is at least **five distinct AI API providers**, each with its own independently tracked quota and fallback state. Candidate shortlist for verification (not yet integrated):
+
+1. Google Gemini API — current primary; free limits are per project/model and visible in AI Studio. Free-tier data may be used to improve Google products.
+2. Groq — published model-specific RPM/RPD/TPM/TPD limits; inspect organization limits and response headers.
+3. OpenRouter — free-model routing; current free-variant limits include a shared daily cap and per-minute cap; model availability can change.
+4. Cloudflare Workers AI — free daily allocation measured in Neurons, not requests/tokens; some models require paid billing.
+5. Cohere — trial quota is monthly API calls plus endpoint/model-specific per-minute limits; may be better as a specialist adapter than a general coding-agent backend.
+6. Mistral / SambaNova / NVIDIA NIM — evaluate only after confirming current free access, card requirements, and coding-agent tool compatibility.
+
+### Required quota inventory
+
+For every provider and model, record its quota unit and scope separately: RPM, RPD, TPM, TPD, monthly calls/credits, compute units (e.g. Neurons), concurrency, reset time/timezone, and any account-specific overrides. Mark unpublished values as "unknown"; do not estimate. Capture source URL and last_verified_utc.
+
+### Failover requirements
+
+- At least five genuinely independent providers must be verified before calling the backup layer complete.
+- Prefer zero-cost ongoing tiers; trial credits are labelled temporary and are not counted as permanent backups.
+- Provider/model adapter must support the coding agent's actual tool use, not just a successful text completion.
+- Use bounded retry/backoff, Retry-After, quota-aware circuit breakers, and per-provider budgets. On 429 quota exhaustion, stop using that provider until its reset; on 503, back off and then move to the next eligible provider.
+- No paid fallback, no automatic billing activation, and no model with uncertain price. Fail closed at zero spend.
+- API keys remain separate encrypted GitHub Actions secrets; absent keys disable only that provider. Never ask the owner to paste keys into chat or repository files.
+- Do not send private user files or sensitive content to hosted APIs.
+
+**Implementation status:** Requirements recorded only. No backup API has been connected or tested yet. Exact free quotas and provider compatibility must be re-verified against official docs and account dashboards immediately before integration.
+
+## 9. Current checkpoint
 
 **AD-BOOTSTRAP-002**
 - Created branch `ai-developer/bootstrap` and merged PR #2 into `main`.
