@@ -1,0 +1,57 @@
+name: PKIS Agent Repository Edit Compatibility
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Run the isolated two-step repository-edit probe"
+        required: true
+        type: choice
+        options:
+          - groq
+          - cloudflare
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pkis-agent-repository-edit-compatibility
+  cancel-in-progress: false
+
+jobs:
+  repository-edit-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_FREE_TIER_CONFIRMED: ${{ vars.GROQ_FREE_TIER_CONFIRMED }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
+    steps:
+      - name: Checkout the selected disposable test branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Confirm clean checkout and compile probe
+        run: |
+          test -z "$(git status --porcelain)"
+          python3 -m py_compile scripts/agent_repository_edit_test.py
+
+      - name: Run allowlisted repository-edit probe
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        run: python3 scripts/agent_repository_edit_test.py "$PROVIDER"
+
+      - name: Confirm probe did not alter any other path
+        if: always()
+        run: |
+          git diff --check
+          changed="$(git diff --name-only)"
+          if [ -n "$changed" ] && [ "$changed" != "tests/fixtures/agent_edit_probe.txt" ]; then
+            echo "Unexpected path changed:"
+            printf '%s\n' "$changed"
+            exit 1
+          fi
