@@ -5,3 +5,8 @@
 - Recorded Gemini HTTP 503 high-demand response and kept it pending; no repeated retry loop.
 - Clarified that SambaNova inference remains untested to avoid possible paid usage.
 - Updated project and autonomous-developer checkpoints to distinguish successful text completion from coding-agent tool compatibility.
+
+## 2026-11-30 — Cloudflare candidate adapter
+- Added a guarded Cloudflare Workers AI smoke-test path using the documented direct REST endpoint and a 32-token output cap.
+- Added unit tests for the Free-plan guard and request construction, and wired them into provider-verification CI.
+- Recorded the official 10,000-Neuron/day Workers Free allocation and billable Workers Paid overage; live inference remains untested pending account-plan confirmation.
