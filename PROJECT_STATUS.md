@@ -1,64 +1,61 @@
 # Project Status & Checkpoints
 
 **Project:** Android Offline PKIS  
-**Status:** M0 — foundation initialized  
-**Last verified:** 2026-11-28  
-**Current milestone:** M0 — repository and development protocol  
-**Next action:** M1 — inspect development/runtime constraints and choose a minimal runnable foundation.
+**Application milestone:** M0 — foundation initialized; application implementation has not started.  
+**Development-infrastructure milestone:** Provider smoke-test tooling exists; two API routes have successful text-response tests.  
+**Last verified:** 2026-11-30  
+**Next action:** Establish a safe multi-provider coding-agent compatibility test before implementing automatic failover.
 
-## Verified facts
-- Repository exists: `MyFriend426/Android-Offline-PKIS`
-- Default branch: `main`
-- Repository was initialized with a short README.
+## Verified project facts
+- Repository: `MyFriend426/Android-Offline-PKIS`, default branch `main`.
 - Target device: Realme RMX3268, Android 11, 4 GB RAM, non-root.
 - Intended final environment: Android + Termux/Ubuntu proot.
-- User prefers beginner-friendly, low-code steps and one test at a time.
+- Product goal: Android-first, offline-first personal document search and retrieval.
+- README and provisional architecture define PDF ingestion, page-aware chunking, local embeddings/indexing, retrieval, and optional local answering.
+- No PKIS application feature is yet claimed as implemented.
 
-## Assumptions (not yet verified)
-- A lightweight Python prototype may be the fastest first test.
-- Codespaces may be available within the account's included usage quota.
-- Final mobile runtime may require a different packaging approach from the prototype.
+## Provider/development infrastructure checkpoint
+- Provider smoke-test script: `scripts/provider_smoke_test.py`.
+- Manual verification workflow: `.github/workflows/provider-verification.yml`.
+- Groq: successful generic text response from `openai/gpt-oss-20b`; owner-confirmed Free tier; rate-limit headers observed.
+- OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0.
+- Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
+- SambaNova: no inference request sent; free inference entitlement not established.
+- Automatic provider failover and coding-agent tool compatibility are not implemented.
+- See `PROVIDER_STATUS.md` for evidence and qualifications.
 
 ## Completed
-- [x] Repository created.
-- [x] Project scope and milestone plan documented.
-- [x] Checkpoint and privacy rules defined.
+- [x] Repository foundation and project scope documented.
+- [x] Initial architecture and milestone plan documented.
+- [x] Autonomous developer bootstrap workflow added (Gemini CLI only).
+- [x] Provider smoke-test script and manual workflow added.
+- [x] Groq and OpenRouter generic text-response routes verified.
 
 ## In progress
-- [ ] Confirm browser-based development environment can open this repository.
-- [ ] Select a minimal architecture after checking device/runtime constraints.
+- [ ] Identify and verify additional genuinely free providers.
+- [ ] Test coding-agent tool/file-operation compatibility independently from simple text generation.
+- [ ] Design bounded, quota-aware, zero-spend failover only after compatibility checks.
 
-## Pending milestones
-- [ ] M1: Minimal runnable foundation
-- [ ] M2: PDF ingestion/extraction
-- [ ] M3: Page-aware chunking
-- [ ] M4: Local embeddings/index
-- [ ] M5: Search and evidence display
-- [ ] M6: Basic user interface
-- [ ] M7: Local model integration
-- [ ] M8: Android offline validation
+## Pending application milestones
+- [ ] M1: Minimal runnable foundation, selected using actual Android constraints.
+- [ ] M2: PDF ingestion and extraction.
+- [ ] M3: Page-aware chunking.
+- [ ] M4: Local embeddings and index.
+- [ ] M5: Search and evidence display.
+- [ ] M6: Basic mobile-friendly interface.
+- [ ] M7: Local model integration.
+- [ ] M8: Android offline validation.
 
-## Checkpoint protocol
-At every meaningful milestone:
-1. Record the exact change.
-2. Run the smallest relevant test.
-3. Record test command and observed result.
-4. Mark claims as **verified**, **failed**, or **not tested**.
-5. Commit successful changes to GitHub.
-6. Update this file with current milestone and next action.
+## Constraints
+- No paid API usage, billing activation, credit purchases, or silent paid fallback.
+- Never send private PDFs, personal documents, or secrets to hosted models.
+- Never commit secrets, private datasets, model weights, or generated personal data.
+- A provider is not considered a coding-agent backend until tool calls and repository edits are tested.
+- Keep development incremental and preserve exact test outcomes.
 
-Do not mark a feature complete merely because code was written.
-
-## Working rules
-- One small task at a time; avoid unrelated project expansion.
-- Inspect working code before modifying it.
-- Do not add large models or datasets to Git.
-- Never store secrets, personal PDFs, or private data in this public repository.
-- Keep model files outside Git; document expected paths/configuration.
-- If a test cannot run in the available environment, state that clearly.
-
-## Last checkpoint
-**CP-000 — Repository foundation**
-- Result: Project scope and checkpoint protocol documented.
-- Runtime test: Not run (application code does not exist yet).
-- Next: Open the repository in Codespaces or choose an available development route, then create the smallest runnable prototype.
+## Last checkpoint — CP-001 (2026-11-30)
+- Result: Provider verification infrastructure is present; Groq and OpenRouter returned valid generic model responses.
+- Gemini: HTTP 503 high-demand response; retry paused.
+- SambaNova: inference deliberately not tested.
+- Application runtime tests: not run; application code is not yet present.
+- Next: investigate one additional no-payment provider and validate tool-calling compatibility before designing failover.
