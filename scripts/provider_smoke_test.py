@@ -88,7 +88,7 @@ def run_provider(name: str) -> bool | None:
     else:
         base = "https://api.groq.com/openai/v1" if name == "groq" else "https://openrouter.ai/api/v1"
         url = base + "/chat/completions"
-        payload = {"model": spec["model"], "messages": [{"role": "user", "content": PROMPT}], "temperature": 0, "max_tokens": 16}
+        payload = {"model": spec["model"], "messages": [{"role": "user", "content": PROMPT}], "temperature": 0, "max_tokens": 128}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if name == "openrouter":
             headers["X-Title"] = "Android Offline PKIS provider smoke test"
@@ -102,12 +102,32 @@ def run_provider(name: str) -> bool | None:
             answer = " ".join(p.get("text", "") for p in parts if isinstance(p, dict))
         else:
             choices = body.get("choices") or []
-            answer = choices[0].get("message", {}).get("content", "") if choices else ""
+            message = choices[0].get("message", {}) if choices else {}
+            answer = message.get("content", "") if isinstance(message, dict) else ""
+        if isinstance(answer, list):
+            answer = " ".join(
+                str(part.get("text", "")) for part in answer
+                if isinstance(part, dict) and part.get("type") in ("text", "output_text")
+            )
+        usage = body.get("usage") or {}
+        cost = usage.get("cost") if isinstance(usage, dict) else None
+        actual_model = body.get("model", spec["model"])
+        actual_provider = body.get("provider", "unknown")
+        finish_reason = choices[0].get("finish_reason", "unknown") if choices else "unknown"
+        request_id = body.get("id", "unknown")
+        if name == "openrouter" and cost is None:
+            print(f"RESULT provider={name} status=COST_UNKNOWN http={status} model={actual_model} provider_route={actual_provider} finish_reason={finish_reason} request_id={request_id} usage={json.dumps(usage, sort_keys=True)}")
+            return False
+        if name == "openrouter" and cost != 0 and cost != 0.0:
+            print(f"RESULT provider={name} status=NONZERO_COST_BLOCKED http={status} cost={cost!r} model={actual_model} provider_route={actual_provider} request_id={request_id}")
+            return False
         if not answer:
-            print(f"RESULT provider={name} status=EMPTY_RESPONSE http={status} quota={json.dumps(quota, sort_keys=True)}")
+            reasoning = message.get("reasoning") or message.get("reasoning_content") if isinstance(message, dict) else None
+            reasoning_present = bool(reasoning)
+            print(f"RESULT provider={name} status=EMPTY_RESPONSE http={status} model={actual_model} provider_route={actual_provider} finish_reason={finish_reason} reasoning_present={reasoning_present} cost={cost!r} request_id={request_id} usage={json.dumps(usage, sort_keys=True)} quota={json.dumps(quota, sort_keys=True)}")
             return False
         safe_answer = " ".join(str(answer).split())[:100]
-        print(f"RESULT provider={name} status=MODEL_RESPONSE_OK model={spec['model']} latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} response={safe_answer!r}")
+        print(f"RESULT provider={name} status=MODEL_RESPONSE_OK model={actual_model} provider_route={actual_provider} cost={cost!r} finish_reason={finish_reason} request_id={request_id} latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} response={safe_answer!r}")
         return True
 
     category = "QUOTA_OR_RATE_LIMIT" if status == 429 else "BILLING_OR_PAYMENT_REQUIRED" if status == 402 else "AUTH_FAILED" if status in (401, 403) else "PROVIDER_ERROR"
