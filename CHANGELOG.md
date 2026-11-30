@@ -1,3 +1,11 @@
+## 2026-11-30 — Groq and Cloudflare repository-edit compatibility verified
+- PR #3 (`test: add isolated agent repository-edit compatibility probe`) passed both provider jobs in Actions run `46467073591` and was squash-merged to `main`.
+- Groq (`openai/gpt-oss-20b`) and Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`) each completed two sequential forced tool calls: create fixture content, then replace it.
+- Both jobs verified exact final content, that only the allowlisted `tests/fixtures/agent_edit_probe.txt` changed, and that the final response contained `PKIS_REPO_EDIT_OK`; no unexpected final tool calls occurred.
+- Cloudflare reported `REPO_EDIT_COMPAT_OK`, `tool_calls=2`, fixture verified, allowlisted-only change verified, final marker true, latency 6.55s. Groq job also passed.
+- Merge commit: `8d0c887d713ff5f253c55f71c68cedd8a83d631e`.
+- This is bounded isolated repository-edit compatibility, not proof of full autonomous-agent or Gemini CLI compatibility. Next: OpenRouter tool compatibility under its free-only route.
+
 ## 2026-11-30 — Groq multi-turn tool roundtrip verified
 - Groq `openai/gpt-oss-20b` passed the bounded agent-tool compatibility probe: `AGENT_TOOL_ROUNDTRIP_OK`.
 - Exactly one forced function call was returned; the fixed temporary-file write/read succeeded; the follow-up response contained the required marker.
