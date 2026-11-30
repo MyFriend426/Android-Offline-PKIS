@@ -32,7 +32,7 @@ class CloudflareSmokeTest(TestCase):
                 result = MODULE.run_provider("cloudflare")
         self.assertTrue(result)
         url, headers, payload = request.call_args.args
-        self.assertIn("/accounts/account-123/ai/run/@cf/meta/llama-3.1-8b-instruct", url)
+        self.assertIn("/accounts/account-123/ai/run/@cf/zai-org/glm-4.7-flash", url)
         self.assertEqual(headers["Authorization"], "Bearer test-token")
         self.assertEqual(payload["prompt"], MODULE.PROMPT)
         self.assertLessEqual(payload["max_tokens"], 32)
