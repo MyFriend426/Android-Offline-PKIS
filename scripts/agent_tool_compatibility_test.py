@@ -45,7 +45,7 @@ def provider_config(provider: str, env: dict[str, str]) -> tuple[str, str, str]:
         account = env.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
         if not account:
             raise RuntimeError("missing_account_id")
-        model = "@cf/meta/llama-3.1-8b-instruct"
+        model = "@cf/zai-org/glm-4.7-flash"
         url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions"
     else:
         raise RuntimeError("unsupported_provider")
