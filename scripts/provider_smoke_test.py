@@ -23,7 +23,7 @@ QUOTA_HEADERS = (
 
 PROVIDERS = {
     "gemini": {"secret": "GEMINI_API_KEY", "model": "gemini-3.8-flash"},
-    "groq": {"secret": "GROQ_API_KEY", "model": "openai/gpt-oss-20b"},
+    "groq": {"secret": "GROQ_API_KEY", "model": "openai/gpt-oss-20b", "free_tier_guard": "GROQ_FREE_TIER_CONFIRMED"},
     "openrouter": {"secret": "OPENROUTER_API_KEY", "model": "openrouter/free"},
     # SambaNova currently documents pay-as-you-go pricing and says a payment
     # method plus purchased credits are required before inference. Catalog-only
@@ -65,6 +65,9 @@ def run_provider(name: str) -> bool:
     key = os.environ.get(spec["secret"], "").strip()
     if not key:
         print(f"RESULT provider={name} status=SKIPPED reason=missing_secret")
+        return False
+    if name == "groq" and os.environ.get(spec["free_tier_guard"], "").lower() != "true":
+        print("RESULT provider=groq status=SKIPPED reason=zero_spend_guard_not_confirmed")
         return False
 
     if name == "sambanova":
