@@ -38,6 +38,9 @@ jobs:
         with:
           ref: main
 
+      - name: Check smoke-test script syntax
+        run: python3 -m py_compile scripts/provider_smoke_test.py
+
       - name: Run bounded provider smoke test
         env:
           PROVIDER: ${{ inputs.provider }}
