@@ -1,20 +1,27 @@
+## 2026-11-30 — Cloudflare multi-turn tool roundtrip verified
+- Controlled rerun of the GLM-4.7-Flash compatibility probe passed: `AGENT_TOOL_ROUNDTRIP_OK`.
+- Exactly one forced function call was returned; the fixed temporary-file write/read succeeded; the follow-up response contained the required marker.
+- Diagnostics: 18 final-content characters, reasoning present, finish reason `stop`, zero unexpected extra tool calls, latency 4.99s.
+- This verifies the bounded function/tool roundtrip only; it does not establish Gemini CLI compatibility, repository-edit behavior, or automatic failover.
+- Updated project/provider checkpoints. Groq tool compatibility is the next probe.
+
 ## 2026-11-30 — Cloudflare partial tool-call test
 - GLM-4.7-Flash returned one forced function call; the bounded temporary-file write/read completed successfully.
-- The follow-up model response did not contain the expected final marker, so full multi-turn agent completion remains unverified.
-- Improved the probe with a clearer system instruction, 256-token output cap, and safe diagnostics for final content length, reasoning presence, finish reason, and unexpected extra tool calls. One controlled rerun is pending.
+- The first follow-up model response did not contain the expected final marker, so that attempt was classified as partial.
+- Improved the probe with a clearer system instruction, 256-token output cap, and safe diagnostics. The subsequent controlled rerun passed (see entry above).
 
 # Changelog
 
 ## 2026-11-30 — Cloudflare model migration after HTTP 410
 - The agent compatibility probe returned HTTP 410 because `@cf/meta/llama-3.1-8b-instruct` is deprecated.
 - Replaced the deprecated model ID with `@cf/zai-org/glm-4.7-flash` in both Cloudflare smoke-test and tool-compatibility scripts, and updated the unit-test expectation.
-- Cloudflare documents GLM-4.7-Flash as available on Workers Free with multi-turn tool-calling support. Replacement inference/tool compatibility remains pending a fresh workflow run.
+- Cloudflare documents GLM-4.7-Flash as available on Workers Free with multi-turn tool-calling support. Replacement inference/tool compatibility was subsequently verified; see the latest entry above.
 
 ## 2026-11-30 — Agent tool compatibility probe
 - Added a manual GitHub Actions workflow to probe Groq and Cloudflare function-call round trips independently.
 - The probe forces one declared tool call and executes only a fixed temporary-file write/read operation in the ephemeral runner; it does not edit the repository or access user files.
 - Added low output-token caps, provider-specific Free-plan guards, and no paid fallback.
-- Probe is implemented but not yet executed. It does not by itself establish full Gemini CLI/coding-agent backend compatibility.
+- Probe is not a full Gemini CLI/coding-agent backend integration test.
 
 ## 2026-11-30 — Cloudflare live verification
 - Cloudflare Workers AI direct REST smoke test succeeded for `@cf/meta/llama-3.1-8b-instruct` (0.37s; non-empty response; one selected provider passed).
