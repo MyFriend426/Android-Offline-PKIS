@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 
 PROMPT = "Reply exactly: PKIS_PROVIDER_OK"
-TIMEOUT = 30
+TIMEOUT = 60
 QUOTA_HEADERS = (
     "retry-after",
     "x-ratelimit-limit-requests",
