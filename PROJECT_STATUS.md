@@ -21,6 +21,7 @@
 - OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0.
 - Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
 - SambaNova: no inference request sent; free inference entitlement not established.
+- Cloudflare Workers AI: guarded direct REST smoke-test adapter and unit tests added; not run pending account token, account ID, and Workers Free-plan confirmation. Free allocation is 10,000 Neurons/day; Workers Paid overage is billable.
 - Automatic provider failover and coding-agent tool compatibility are not implemented.
 - See `PROVIDER_STATUS.md` for evidence and qualifications.
 
@@ -32,7 +33,7 @@
 - [x] Groq and OpenRouter generic text-response routes verified.
 
 ## In progress
-- [ ] Identify and verify additional genuinely free providers.
+- [ ] Verify Cloudflare Workers AI only if account is confirmed on Workers Free; guarded adapter is present.
 - [ ] Test coding-agent tool/file-operation compatibility independently from simple text generation.
 - [ ] Design bounded, quota-aware, zero-spend failover only after compatibility checks.
 
