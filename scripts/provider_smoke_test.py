@@ -60,15 +60,15 @@ def _error_summary(body: dict) -> str:
     return "Unstructured provider error"
 
 
-def run_provider(name: str) -> bool:
+def run_provider(name: str) -> bool | None:
     spec = PROVIDERS[name]
     key = os.environ.get(spec["secret"], "").strip()
     if not key:
         print(f"RESULT provider={name} status=SKIPPED reason=missing_secret")
-        return False
+        return None
     if name == "groq" and os.environ.get(spec["free_tier_guard"], "").lower() != "true":
         print("RESULT provider=groq status=SKIPPED reason=zero_spend_guard_not_confirmed")
-        return False
+        return None
 
     if name == "sambanova":
         status, headers, body, elapsed = _json_request(
@@ -122,9 +122,11 @@ def main() -> int:
         print("Unknown provider selection.")
         return 2
     results = [run_provider(name) for name in names]
-    passed = sum(results)
-    print(f"SUMMARY passed={passed} attempted={len(results)}")
-    return 0 if all(results) else 1
+    passed = sum(result is True for result in results)
+    failed = sum(result is False for result in results)
+    skipped = sum(result is None for result in results)
+    print(f"SUMMARY passed={passed} failed={failed} skipped={skipped} selected={len(results)}")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
