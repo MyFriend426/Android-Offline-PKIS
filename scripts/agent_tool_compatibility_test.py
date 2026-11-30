@@ -13,7 +13,7 @@ from pathlib import Path
 
 TOOL_NAME = "write_and_read_checkpoint"
 MARKER = "PKIS_AGENT_TOOL_OK"
-MAX_TOKENS = 128
+MAX_TOKENS = 256
 TIMEOUT = 45
 
 TOOL = {
@@ -97,10 +97,16 @@ def run(provider: str) -> int:
         print(f"RESULT provider={provider} status=SKIPPED reason={exc}")
         return 0
 
-    messages = [{
-        "role": "user",
-        "content": f"Call the provided function exactly once with text set to {MARKER}. Do not answer without calling it.",
-    }]
+    messages = [
+        {
+            "role": "system",
+            "content": f"You are a concise tool-use test assistant. Call the provided function exactly once with text set to {MARKER}. After the tool returns, reply with exactly {MARKER} and nothing else. Do not call another tool.",
+        },
+        {
+            "role": "user",
+            "content": f"Run the required tool operation using the exact text {MARKER}, then confirm completion.",
+        },
+    ]
     started = time.monotonic()
     try:
         first = post_chat(url, key, model, messages, force_tool=True)
@@ -130,11 +136,16 @@ def run(provider: str) -> int:
         final_choices = second.get("choices") or []
         final_message = final_choices[0].get("message", {}) if final_choices else {}
         final_text = final_message.get("content") or ""
+        reasoning = final_message.get("reasoning") or final_message.get("reasoning_content") or ""
+        finish_reason = final_choices[0].get("finish_reason", "unknown") if final_choices else "no_choice"
+        final_calls = final_message.get("tool_calls") or []
         ok = MARKER in final_text
         print(
             f"RESULT provider={provider} status={'AGENT_TOOL_ROUNDTRIP_OK' if ok else 'FINAL_RESPONSE_NOT_VERIFIED'} "
             f"model={model} tool_call_count=1 local_temp_file_roundtrip=ok "
-            f"final_contains_marker={ok} latency_s={time.monotonic()-started:.2f}"
+            f"final_contains_marker={ok} final_content_chars={len(final_text)} "
+            f"reasoning_present={bool(reasoning)} finish_reason={finish_reason} "
+            f"unexpected_final_tool_calls={len(final_calls)} latency_s={time.monotonic()-started:.2f}"
         )
         return 0 if ok else 1
     except urllib.error.HTTPError as exc:
