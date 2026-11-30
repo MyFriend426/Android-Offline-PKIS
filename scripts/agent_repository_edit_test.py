@@ -235,8 +235,13 @@ def run(provider: str) -> int:
         for step, operation in ((1, "create"), (2, "replace")):
             response = post_chat(url, key, model, messages, force_tool=True)
             assistant, call = extract_single_tool_call(response)
+            raw_arguments = (call.get("function") or {}).get("arguments", "{}")
+            parsed_arguments = parse_tool_arguments(raw_arguments, operation)
+            # Cloudflare emits XML-like arguments, but its next request requires
+            # prior assistant tool-call history to contain canonical JSON.
+            call["function"]["arguments"] = json.dumps(parsed_arguments, separators=(",", ":"))
             result = execute_allowlisted_edit(
-                (call.get("function") or {}).get("arguments", "{}"), operation
+                call["function"]["arguments"], operation
             )
             messages.extend([
                 {"role": "assistant", "content": assistant.get("content"), "tool_calls": [call]},
