@@ -93,6 +93,18 @@ For every provider and model, record its quota unit and scope separately: RPM, R
 
 **Implementation status:** Requirements recorded only. No backup API has been connected or tested yet. Exact free quotas and provider compatibility must be re-verified against official docs and account dashboards immediately before integration.
 
+## 10. Provider verification checkpoint (2026-11-30)
+
+- Owner reports four secrets configured: GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY. Secret values are not readable by the assistant and must never be printed.
+- Added `scripts/provider_smoke_test.py` and manual-only workflow `.github/workflows/provider-verification.yml`.
+- Added `PROVIDER_STATUS.md` to distinguish key presence, authentication, model-response verification, free quota, and zero-spend eligibility.
+- The smoke test sends at most one short generic prompt to Gemini, Groq, and OpenRouter. OpenRouter is pinned to the free-only `openrouter/free` router.
+- Groq inference is fail-closed until repository variable `GROQ_FREE_TIER_CONFIRMED=true` is set after verifying the account remains on Free tier and has not enabled paid billing.
+- SambaNova is catalog/authentication-only. Official SambaNova plan information says inference requires a payment method and purchased credits on its Free plan; no generation request is sent.
+- Gemini's previously observed daily quota exhaustion means the first full run should be scheduled after the reset time recorded in the prior run log. Do not repeatedly retry 429/503.
+- **Not yet verified:** No provider smoke-test workflow has been run. No authentication or inference success is claimed. No automatic fallback has been integrated into the autonomous developer workflow.
+- Next: run the manual verification workflow once after Gemini quota reset; review each provider's status and actual quota headers; then implement and test ordered failover only for providers proven to be zero-cost and agent-compatible.
+
 ## 9. Current checkpoint
 
 **AD-BOOTSTRAP-002**
