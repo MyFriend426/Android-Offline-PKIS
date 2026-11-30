@@ -42,10 +42,13 @@ def _json_request(url: str, headers: dict[str, str], payload: dict | None = None
             return response.status, dict(response.headers.items()), json.loads(body or b"{}"), time.monotonic() - started
     except urllib.error.HTTPError as exc:
         body = exc.read(16_384)
+        raw_body = body.decode("utf-8", errors="replace")[:800]
         try:
             parsed = json.loads(body or b"{}")
         except (ValueError, TypeError):
             parsed = {}
+        if isinstance(parsed, dict) and not parsed:
+            parsed["_diagnostic_body"] = raw_body
         return exc.code, dict(exc.headers.items()), parsed, time.monotonic() - started
     except Exception as exc:  # Do not print exception text: it may contain a URL.
         return 0, {}, {"error": {"message": type(exc).__name__}}, time.monotonic() - started
@@ -57,6 +60,13 @@ def _error_summary(body: dict) -> str:
         code = error.get("code") or error.get("type") or "provider_error"
         message = error.get("message") or "No error message returned"
         return f"{str(code)[:60]}: {str(message)[:220]}"
+    raw = body.get("_diagnostic_body", "")
+    if raw:
+        raw = str(raw).replace("\\n", " ").replace("\\r", " ")
+        # Never expose API-key-like values if a proxy unexpectedly echoes one.
+        import re
+        raw = re.sub(r"(?i)(gsk_[A-Za-z0-9_-]{8,}|Bearer\\s+\\S+)", "[REDACTED]", raw)
+        return f"unstructured_http_body: {raw[:300]}"
     return "Unstructured provider error"
 
 
@@ -133,7 +143,8 @@ def run_provider(name: str) -> bool | None:
         return True
 
     category = "QUOTA_OR_RATE_LIMIT" if status == 429 else "BILLING_OR_PAYMENT_REQUIRED" if status == 402 else "AUTH_FAILED" if status in (401, 403) else "PROVIDER_ERROR"
-    print(f"RESULT provider={name} status={category} http={status} latency_s={elapsed:.2f} quota={json.dumps(quota, sort_keys=True)} detail={_error_summary(body)}")
+    diagnostic_headers = {k: v for k, v in response_headers.items() if k.lower() in ("content-type", "server", "x-request-id", "request-id", "cf-ray")}
+    print(f"RESULT provider={name} status={category} http={status} latency_s={elapsed:.2f} headers={json.dumps(diagnostic_headers, sort_keys=True)} quota={json.dumps(quota, sort_keys=True)} detail={_error_summary(body)}")
     return False
 
 
