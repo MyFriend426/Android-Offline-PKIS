@@ -36,12 +36,14 @@
 1. Keep Groq, OpenRouter, and Cloudflare as verified generic text-response API routes, with their distinct billing qualifications above.
 2. Do not repeatedly retry Gemini while it returns 503; revisit later with a single controlled request.
 3. SambaNova remains unverified for inference.
-4. Before any provider is used by the autonomous coding workflow, separately test file-reading/editing tool calls and bounded completion.
-5. No automatic failover is implemented yet.
+4. Added a manual bounded tool-call compatibility workflow for Groq and Cloudflare: `.github/workflows/agent-tool-compatibility.yml`. It forces one declared function call, runs a fixed temporary-file write/read operation in the ephemeral GitHub runner, and checks a final acknowledgement. This is implemented but not yet run.
+5. The probe is not a full coding-agent integration test. No provider has been approved as a Gemini CLI backend, and no automatic failover is implemented.
 
 ## Verification references
 
-- Workflow: `.github/workflows/provider-verification.yml`
+- Text smoke-test workflow: `.github/workflows/provider-verification.yml`
+- Agent tool compatibility probe: `.github/workflows/agent-tool-compatibility.yml`
+- Probe script: `scripts/agent_tool_compatibility_test.py`
 - Cloudflare pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - Cloudflare REST API: https://developers.cloudflare.com/workers-ai/get-started/rest-api/
 - Test client: `scripts/provider_smoke_test.py`
