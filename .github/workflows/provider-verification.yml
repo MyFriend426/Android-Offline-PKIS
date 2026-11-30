@@ -1,0 +1,43 @@
+name: PKIS Provider Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Choose one provider or test all configured providers"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - gemini
+          - groq
+          - openrouter
+          - sambanova
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pkis-provider-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Run bounded provider smoke test
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        run: python3 scripts/provider_smoke_test.py "$PROVIDER"
