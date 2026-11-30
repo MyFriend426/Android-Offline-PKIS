@@ -101,7 +101,7 @@ For every provider and model, record its quota unit and scope separately: RPM, R
 - The smoke test sends at most one short generic prompt to Gemini, Groq, OpenRouter, or Cloudflare Workers AI. OpenRouter is pinned to `openrouter/free`. Cloudflare requires `CLOUDFLARE_FREE_TIER_CONFIRMED=true` and an account ID.
 - Groq inference is fail-closed until repository variable `GROQ_FREE_TIER_CONFIRMED=true` is set after verifying the account remains on Free tier and has not enabled paid billing.
 - SambaNova is catalog/authentication-only. Official SambaNova plan information says inference requires a payment method and purchased credits on its Free plan; no generation request is sent.
-- Gemini's previously observed daily quota exhaustion means the first full run should be scheduled after the reset time recorded in the prior run log. Do not repeatedly retry 429/503.
+- Gemini's latest provider smoke test returned HTTP 503 high demand after earlier timeouts. Do not repeatedly retry 503; the autonomous developer remains Gemini-only and is not yet proven resilient to this outage.
 - **Cloudflare candidate:** Adapter added for `@cf/meta/llama-3.1-8b-instruct`; no account token or account-specific plan verification is available. Not counted as verified.
 - **Not yet implemented:** Automatic fallback and coding-agent tool compatibility.
 - Next: if the account is confirmed on Workers Free, add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_FREE_TIER_CONFIRMED=true`, then run only the Cloudflare smoke test. Do not test on Workers Paid.
@@ -114,5 +114,5 @@ For every provider and model, record its quota unit and scope separately: RPM, R
 - Added `.github/workflows/autonomous-developer.yml` with daily schedule, manual trigger, 25-minute cap, concurrency lock, safe skip when secret is absent, validation, and commit.
 - Added this plan and updated `.gitignore` for agent-local credentials/configuration.
 - No PKIS application code changed.
-- No AI model call has run yet; the workflow has not been dry-run tested.
-- Activation remains blocked until `GEMINI_API_KEY` is added as a GitHub Actions secret and the manual dry run succeeds.
+- Provider smoke tests have run: Groq and OpenRouter returned valid model responses. The separate autonomous Gemini CLI workflow has not completed a successful end-to-end dry run.
+- `GEMINI_API_KEY` is configured per owner report, but autonomous execution remains dependent on Gemini availability; multi-provider coding-agent failover is not implemented.
