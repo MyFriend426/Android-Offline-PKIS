@@ -98,12 +98,13 @@ For every provider and model, record its quota unit and scope separately: RPM, R
 - Owner reports four secrets configured: GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, SAMBANOVA_API_KEY. Secret values are not readable by the assistant and must never be printed.
 - Added `scripts/provider_smoke_test.py` and manual-only workflow `.github/workflows/provider-verification.yml`.
 - Added `PROVIDER_STATUS.md` to distinguish key presence, authentication, model-response verification, free quota, and zero-spend eligibility.
-- The smoke test sends at most one short generic prompt to Gemini, Groq, and OpenRouter. OpenRouter is pinned to the free-only `openrouter/free` router.
+- The smoke test sends at most one short generic prompt to Gemini, Groq, OpenRouter, or Cloudflare Workers AI. OpenRouter is pinned to `openrouter/free`. Cloudflare requires `CLOUDFLARE_FREE_TIER_CONFIRMED=true` and an account ID.
 - Groq inference is fail-closed until repository variable `GROQ_FREE_TIER_CONFIRMED=true` is set after verifying the account remains on Free tier and has not enabled paid billing.
 - SambaNova is catalog/authentication-only. Official SambaNova plan information says inference requires a payment method and purchased credits on its Free plan; no generation request is sent.
 - Gemini's previously observed daily quota exhaustion means the first full run should be scheduled after the reset time recorded in the prior run log. Do not repeatedly retry 429/503.
-- **Not yet verified:** No provider smoke-test workflow has been run. No authentication or inference success is claimed. No automatic fallback has been integrated into the autonomous developer workflow.
-- Next: run the manual verification workflow once after Gemini quota reset; review each provider's status and actual quota headers; then implement and test ordered failover only for providers proven to be zero-cost and agent-compatible.
+- **Cloudflare candidate:** Adapter added for `@cf/meta/llama-3.1-8b-instruct`; no account token or account-specific plan verification is available. Not counted as verified.
+- **Not yet implemented:** Automatic fallback and coding-agent tool compatibility.
+- Next: if the account is confirmed on Workers Free, add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_FREE_TIER_CONFIRMED=true`, then run only the Cloudflare smoke test. Do not test on Workers Paid.
 
 ## 9. Current checkpoint
 
