@@ -19,7 +19,7 @@
 - Manual verification workflow: `.github/workflows/provider-verification.yml`.
 - Groq: successful generic text response from `openai/gpt-oss-20b`; owner-confirmed Free tier; rate-limit headers observed.
 - OpenRouter: successful generic response via `openrouter/free`, routed to `liquid/lfm-3-1.7b:free`; reported request cost 0.
-- Cloudflare Workers AI: successful direct REST inference from `@cf/meta/llama-3.1-8b-instruct`; 0.37s; non-empty response. Owner confirmed Workers Free Active and no payment method on file. Script reports `cost=unknown`; no per-request billing audit.
+- Cloudflare Workers AI: initial direct REST text inference succeeded on `@cf/meta/llama-3.1-8b-instruct`, but a later tool-compatibility run returned HTTP 410 because the model is deprecated. Scripts/tests have been migrated to `@cf/zai-org/glm-4.7-flash` (Cloudflare lists it as Free-plan accessible and tool-calling capable); the replacement has not yet been re-tested.
 - Gemini: latest request returned HTTP 503 high-demand response; earlier attempts timed out. Not currently verified.
 - SambaNova: no inference request sent; free inference entitlement not established.
 - Automatic provider failover and coding-agent tool compatibility are not implemented.
