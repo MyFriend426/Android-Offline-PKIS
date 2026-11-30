@@ -1,6 +1,6 @@
 # Autonomous AI Developer — Bootstrap Plan
 
-**Status:** Bootstrap merged into `main`; awaiting one-time API-key setup and a manual dry run.
+**Status:** Bootstrap and provider smoke-test tooling are merged into `main`; Gemini-only autonomous execution is currently blocked by provider availability. Groq and OpenRouter have successful text-response smoke tests, but coding-agent tool compatibility and automatic failover are not implemented.
 **Target:** Daily cloud-based development of Android Offline PKIS with weekly progress reports and monthly architecture reviews.
 **Owner involvement:** No daily approvals. Weekly short review and monthly architecture review only.
 
@@ -54,7 +54,7 @@ The agent must not:
 - Make broad architectural migrations without an incremental test path.
 - Claim a feature is complete unless it has been tested.
 
-The scheduled workflow is configured to skip without an API key. It runs once daily, has a 25-minute limit, and prevents overlapping runs. The current bootstrap workflow commits validated changes to `main` because the owner requested no daily approval. If repository protection prevents this, the run will fail safely and require a workflow adjustment.
+The scheduled workflow currently invokes Gemini CLI only. It skips without `GEMINI_API_KEY`, runs once daily, has a 25-minute limit, and prevents overlapping runs. Recent Gemini provider-side 503 overload means autonomous runs may fail until Gemini service availability recovers; Groq/OpenRouter have not yet been wired in as coding-agent backends. The current bootstrap workflow commits validated changes to `main` because the owner requested no daily approval. If repository protection prevents this, the run will fail safely and require a workflow adjustment.
 
 ## 6. One-time activation steps
 
