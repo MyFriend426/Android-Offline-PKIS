@@ -1,3 +1,8 @@
+## 2026-11-30 — Cloudflare partial tool-call test
+- GLM-4.7-Flash returned one forced function call; the bounded temporary-file write/read completed successfully.
+- The follow-up model response did not contain the expected final marker, so full multi-turn agent completion remains unverified.
+- Improved the probe with a clearer system instruction, 256-token output cap, and safe diagnostics for final content length, reasoning presence, finish reason, and unexpected extra tool calls. One controlled rerun is pending.
+
 # Changelog
 
 ## 2026-11-30 — Cloudflare model migration after HTTP 410
