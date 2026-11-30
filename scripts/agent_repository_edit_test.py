@@ -13,6 +13,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,12 +132,45 @@ class ToolArgumentsError(RuntimeError):
         self.preview = preview
 
 
-def execute_allowlisted_edit(arguments_json: str, expected_operation: str) -> str:
+def parse_tool_arguments(raw_arguments: str, expected_operation: str) -> dict:
+    """Accept standard JSON or Cloudflare's narrowly defined XML-like tool format."""
     try:
-        args = json.loads(arguments_json)
+        parsed = json.loads(raw_arguments)
     except json.JSONDecodeError:
-        preview = safe_response_preview(arguments_json.encode("utf-8", errors="replace"), "")
-        raise ToolArgumentsError(expected_operation, preview) from None
+        try:
+            root = ET.fromstring(raw_arguments)
+        except ET.ParseError:
+            preview = safe_response_preview(raw_arguments.encode("utf-8", errors="replace"), "")
+            raise ToolArgumentsError(expected_operation, preview) from None
+
+        children = list(root)
+        expected_tags = ["arg_key", "arg_value", "arg_key", "arg_value"]
+        if (
+            root.tag != "tool_call"
+            or root.attrib
+            or (root.text or "").strip() != TOOL_NAME
+            or len(children) != 4
+            or [child.tag for child in children] != expected_tags
+            or any(child.attrib or list(child) for child in children)
+        ):
+            preview = safe_response_preview(raw_arguments.encode("utf-8", errors="replace"), "")
+            raise ToolArgumentsError(expected_operation, preview)
+        pairs = [
+            ((children[0].text or "").strip(), children[1].text or ""),
+            ((children[2].text or "").strip(), children[3].text or ""),
+        ]
+        if [key for key, _ in pairs] != ["operation", "content"]:
+            preview = safe_response_preview(raw_arguments.encode("utf-8", errors="replace"), "")
+            raise ToolArgumentsError(expected_operation, preview)
+        parsed = dict(pairs)
+
+    if not isinstance(parsed, dict) or set(parsed) != {"operation", "content"}:
+        raise ValueError("invalid_tool_arguments")
+    return parsed
+
+
+def execute_allowlisted_edit(arguments_json: str, expected_operation: str) -> str:
+    args = parse_tool_arguments(arguments_json, expected_operation)
     if not isinstance(args, dict) or set(args) != {"operation", "content"}:
         raise ValueError("invalid_tool_arguments")
     if args["operation"] != expected_operation:
