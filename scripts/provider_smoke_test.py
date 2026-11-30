@@ -55,11 +55,6 @@ def _json_request(url: str, headers: dict[str, str], payload: dict | None = None
 
 
 def _error_summary(body: dict) -> str:
-    error = body.get("error", body)
-    if isinstance(error, dict):
-        code = error.get("code") or error.get("type") or "provider_error"
-        message = error.get("message") or "No error message returned"
-        return f"{str(code)[:60]}: {str(message)[:220]}"
     raw = body.get("_diagnostic_body", "")
     if raw:
         raw = str(raw).replace("\\n", " ").replace("\\r", " ")
@@ -67,6 +62,11 @@ def _error_summary(body: dict) -> str:
         import re
         raw = re.sub(r"(?i)(gsk_[A-Za-z0-9_-]{8,}|Bearer\\s+\\S+)", "[REDACTED]", raw)
         return f"unstructured_http_body: {raw[:300]}"
+    error = body.get("error", body)
+    if isinstance(error, dict):
+        code = error.get("code") or error.get("type") or "provider_error"
+        message = error.get("message") or "No error message returned"
+        return f"{str(code)[:60]}: {str(message)[:220]}"
     return "Unstructured provider error"
 
 
